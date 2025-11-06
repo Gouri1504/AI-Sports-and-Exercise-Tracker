@@ -1,0 +1,51 @@
+# Core dependencies for AI Push-up Tracker
+tensorflow==2.15.0
+tensorflow-hub==0.15.0
+opencv-python==4.8.1.78
+numpy==1.24.3
+streamlit==1.31.0
+pillow==10.1.0
+
+# Google Gemini Integration
+google-generativeai==0.3.2
+
+# WebRTC for live streaming
+streamlit-webrtc==0.47.1
+aiortc==1.6.0
+
+# FastAPI Backend
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-dotenv==1.0.0
+
+# Task Queue
+celery==5.3.4
+redis==5.0.1
+flower==2.0.1
+
+# Database
+sqlalchemy==2.0.25
+alembic==1.13.1
+aiosqlite==0.19.0
+greenlet==3.2.4
+
+# WebSocket
+websockets==12.0
+
+# Validation & Utils
+pydantic[email]==2.5.3
+pydantic-settings==2.1.0
+email-validator==2.3.0
+
+# Optional but recommended
+# For better performance on Apple Silicon (M1/M2)
+# tensorflow-metal==1.1.0
+
+# Development dependencies (optional)
+# pytest==7.4.3
+# black==23.12.0
+# flake8==6.1.0
+

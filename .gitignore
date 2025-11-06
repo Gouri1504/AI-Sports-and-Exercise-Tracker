@@ -1,0 +1,198 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# Data Files
+data/uploads/*
+!data/uploads/.gitkeep
+data/videos/*
+!data/videos/.gitkeep
+data/models/*
+!data/models/.gitkeep
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Logs
+logs/*.log
+*.log
+celery.log
+flower.log
+
+# TensorFlow / AI Models
+*.h5
+*.pb
+*.tflite
+*.onnx
+saved_models/
+checkpoints/
+
+# Cache
+.cache/
+*.cache
+.pytest_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Coverage
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.hypothesis/
+.pytest_cache/
+coverage.xml
+*.cover
+.coverage
+nosetests.xml
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Redis
+dump.rdb
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+
+# Output files
+output/
+results/
+*.json.bak
+analytics/
+
+# Documentation builds
+docs/_build/
+site/
+
+# Secrets and API keys
+secrets.json
+credentials.json
+*.pem
+*.key
+
+# Compiled translations
+*.mo
+*.pot
+
+# Docker
+.dockerignore
+docker-compose.override.yml
+
+# Backup files
+*.backup
+*_backup
+
+# Test outputs
+test_results/
+screenshots/
+test_videos/
+
+# Monitoring and profiling
+.prof
+*.prof
+
+# Package managers
+.yarn/
+.npm/
+node_modules/
+
+# Alembic (database migrations)
+alembic/versions/*.pyc
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Flower (Celery monitoring)
+flower.db
+
+# Generated files
+pushups_analysis.json
+*_analysis.json
+*_report.json
+
+# Large files (optional - uncomment if needed)
+# *.zip
+# *.tar.gz
+# *.rar
+
+# Keep empty directories
+!.gitkeep
