@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 import time
 import logging
 
-from .routers import workouts, videos, analytics, live_stream, auth
+from .routers import workouts, videos, analytics, live_stream, auth, process_sync
 from .core.config import settings
 from .core.database import engine, Base
 from .middleware.logging import LoggingMiddleware
@@ -162,6 +162,12 @@ app.include_router(
     live_stream.router,
     prefix="/api/v1/stream",
     tags=["Live Stream"]
+)
+
+app.include_router(
+    process_sync.router,
+    prefix="/api/v1/videos",
+    tags=["Videos - Sync Processing"]
 )
 
 

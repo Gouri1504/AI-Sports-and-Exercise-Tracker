@@ -25,6 +25,12 @@ celery_app.conf.update(
     task_track_started=True,
     task_time_limit=settings.TASK_TIMEOUT,
     task_soft_time_limit=settings.TASK_TIMEOUT - 60,
+    
+    # CRITICAL: Use thread pool instead of fork pool
+    # TensorFlow is NOT fork-safe and causes SIGSEGV in forked processes
+    worker_pool="threads",  # Use threads instead of processes
+    worker_concurrency=4,  # Number of concurrent threads
+    
     worker_prefetch_multiplier=1,
     worker_max_tasks_per_child=50,
     task_acks_late=True,

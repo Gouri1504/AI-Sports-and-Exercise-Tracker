@@ -13,7 +13,12 @@ from .config import settings
 
 
 # Password hashing
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Configure bcrypt to truncate passwords to 72 bytes automatically
+pwd_context = CryptContext(
+    schemes=["bcrypt"],
+    deprecated="auto",
+    bcrypt__truncate_error=False  # Don't error on long passwords, truncate instead
+)
 
 # Bearer token security
 security = HTTPBearer()
@@ -25,7 +30,16 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def get_password_hash(password: str) -> str:
-    """Hash a password."""
+    """
+    Hash a password using bcrypt.
+    
+    Note: bcrypt has a 72-byte limit. Passwords longer than 72 bytes
+    are automatically truncated.
+    """
+    # Truncate password to 72 bytes (bcrypt limit)
+    if len(password.encode('utf-8')) > 72:
+        password = password.encode('utf-8')[:72].decode('utf-8', errors='ignore')
+    
     return pwd_context.hash(password)
 
 

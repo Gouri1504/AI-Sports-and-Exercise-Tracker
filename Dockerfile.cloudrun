@@ -1,0 +1,63 @@
+# Multi-stage Dockerfile for Google Cloud Run
+# Supports both CPU and GPU configurations
+
+# Stage 1: Base image with Python
+FROM python:3.9-slim as base
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    DEBIAN_FRONTEND=noninteractive
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    libgl1-mesa-glx \
+    ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+# Stage 2: Application
+FROM base as app
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements first (for caching)
+COPY requirements.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Install TensorFlow GPU support (optional - only if using GPU)
+# Cloud Run will detect GPU and use it automatically
+RUN pip install --no-cache-dir tensorflow-gpu==2.15.0 || \
+    pip install --no-cache-dir tensorflow==2.15.0
+
+# Copy application code
+COPY . .
+
+# Create necessary directories
+RUN mkdir -p data/uploads data/videos data/models logs
+
+# Set permissions
+RUN chmod +x start_api.sh || true
+
+# Expose port (Cloud Run uses PORT environment variable)
+EXPOSE 8080
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD python -c "import requests; requests.get('http://localhost:8080/health')" || exit 1
+
+# Command to run the application
+# Cloud Run will set PORT environment variable
+CMD uvicorn src.api.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1
+

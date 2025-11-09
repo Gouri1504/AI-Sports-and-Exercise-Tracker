@@ -1,0 +1,73 @@
+# Dockerfile for Google Cloud Run with GPU support
+# Use NVIDIA CUDA base image for GPU acceleration
+
+FROM nvidia/cuda:11.8.0-cudnn8-runtime-ubuntu22.04
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    DEBIAN_FRONTEND=noninteractive \
+    CUDA_VISIBLE_DEVICES=0 \
+    TF_FORCE_GPU_ALLOW_GROWTH=true
+
+# Install Python 3.9 and system dependencies
+RUN apt-get update && apt-get install -y \
+    python3.9 \
+    python3.9-dev \
+    python3-pip \
+    gcc \
+    g++ \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    libgl1-mesa-glx \
+    ffmpeg \
+    wget \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create symlinks for python
+RUN ln -s /usr/bin/python3.9 /usr/bin/python && \
+    ln -s /usr/bin/pip3 /usr/bin/pip
+
+# Upgrade pip
+RUN pip install --upgrade pip setuptools wheel
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements
+COPY requirements.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Install TensorFlow GPU
+RUN pip install --no-cache-dir tensorflow[and-cuda]==2.15.0
+
+# Verify GPU setup
+RUN python -c "import tensorflow as tf; print('GPU Available:', tf.config.list_physical_devices('GPU'))"
+
+# Copy application code
+COPY . .
+
+# Create necessary directories
+RUN mkdir -p data/uploads data/videos data/models logs
+
+# Set permissions
+RUN chmod +x start_api.sh || true
+
+# Expose port
+EXPOSE 8080
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD python -c "import requests; requests.get('http://localhost:8080/health')" || exit 1
+
+# Run application
+# Single worker for GPU (TensorFlow doesn't share GPU well across workers)
+CMD uvicorn src.api.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1
+

@@ -34,7 +34,6 @@ class VideoResponse(BaseModel):
 
 class VideoProcessRequest(BaseModel):
     """Schema for video processing request."""
-    video_id: int
-    workout_type: str
-    options: Optional[dict] = None
+    workout_type: str = Field(..., description="Type of workout (pushups, badminton, etc.)")
+    options: Optional[dict] = Field(default=None, description="Additional processing options")
 

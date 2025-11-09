@@ -29,11 +29,12 @@ echo -e "${GREEN}✅ Redis is running${NC}"
 mkdir -p data/uploads
 mkdir -p logs
 
-# Start Celery worker in background
-echo -e "\n${YELLOW}Starting Celery worker...${NC}"
-celery -A src.api.tasks.celery_app worker --loglevel=info --logfile=logs/celery.log &
+# Start Celery worker in background (using thread pool for TensorFlow compatibility)
+echo -e "\n${YELLOW}Starting Celery worker (thread pool mode)...${NC}"
+celery -A src.api.tasks.celery_app worker --pool=threads --concurrency=4 --loglevel=info --logfile=logs/celery.log &
 CELERY_PID=$!
 echo -e "${GREEN}✅ Celery worker started (PID: $CELERY_PID)${NC}"
+echo "   🧵 Using thread pool (TensorFlow-safe)"
 
 # Start Celery Flower (monitoring) in background
 echo -e "\n${YELLOW}Starting Celery Flower (monitoring)...${NC}"

@@ -13,7 +13,7 @@ import asyncio
 from .celery_app import celery_app
 from ...detectors.pushup_detector import PushUpDetector
 from ...detectors.badminton_detector import BadmintonPlayDetector, BadmintonServeDetector
-from ...utils.pose_utils import PoseDetector
+from ...config.settings import MODEL_CONFIG
 
 
 logger = logging.getLogger(__name__)
@@ -62,19 +62,18 @@ def process_video_task(self, video_id: int, workout_type: str, user_id: int, opt
         video.processing_status = "processing"
         db.commit()
         
-        # Initialize detector
+        # Initialize detector (detector will initialize its own PoseDetector internally)
         self.update_state(state='PROGRESS', meta={'progress': 10, 'status': 'Loading model...'})
         
-        pose_detector = PoseDetector()
-        
+        model_url = MODEL_CONFIG['url']
         if workout_type == "pushup":
-            detector = PushUpDetector()
+            detector = PushUpDetector(model_url=model_url)
         elif workout_type == "badminton_play":
-            detector = BadmintonPlayDetector()
+            detector = BadmintonPlayDetector(model_url=model_url)
         elif workout_type == "badminton_serve":
-            detector = BadmintonServeDetector()
+            detector = BadmintonServeDetector(model_url=model_url)
         else:
-            raise ValueError(f"Unknown workout type: {workout_type}")
+            raise ValueError(f"Unknown workout_type: {workout_type}")
         
         logger.info(f"Detector initialized: {workout_type}")
         
@@ -129,7 +128,6 @@ def process_video_task(self, video_id: int, workout_type: str, user_id: int, opt
             # Process frame
             detector.process_frame(
                 frame,
-                pose_detector,
                 frame_number=frame_count,
                 fps=fps
             )

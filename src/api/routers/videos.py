@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from typing import List
 import os
 import uuid
@@ -12,6 +13,7 @@ from ..core.database import get_db
 from ..core.security import get_current_user
 from ..core.config import settings
 from ..models.video import Video
+from ..models.workout import WorkoutSession, Rep
 from ..schemas.video import VideoResponse, VideoProcessRequest
 from ..tasks.video_processing import process_video_task
 
@@ -227,6 +229,117 @@ async def get_processing_status(
         "is_processed": video.is_processed,
         "processed_at": video.processed_at
     }
+
+
+@router.get("/{video_id}/report")
+async def get_video_report(
+    video_id: int,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Get detailed analysis report for a processed video.
+    
+    Returns:
+        Detailed workout analysis including reps, form feedback, and statistics.
+    """
+    
+    # Verify video exists and belongs to user
+    result = await db.execute(
+        select(Video)
+        .where(
+            Video.id == video_id,
+            Video.user_id == int(current_user["user_id"])
+        )
+    )
+    video = result.scalar_one_or_none()
+    
+    if not video:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Video not found"
+        )
+    
+    if not video.is_processed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Video has not been processed yet. Check processing status first."
+        )
+    
+    # Get the most recent completed workout session for this video
+    # Eagerly load the workout relationship to avoid async issues
+    result = await db.execute(
+        select(WorkoutSession)
+        .options(selectinload(WorkoutSession.workout))
+        .where(
+            WorkoutSession.video_id == video_id,
+            WorkoutSession.status == "completed"
+        )
+        .order_by(WorkoutSession.created_at.desc())
+    )
+    session = result.scalars().first()  # Get first result (most recent)
+    
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No workout session found for this video"
+        )
+    
+    # Get all reps for this session
+    reps_result = await db.execute(
+        select(Rep)
+        .where(Rep.session_id == session.id)
+        .order_by(Rep.rep_number)
+    )
+    reps = list(reps_result.scalars().all())
+    
+    # Build detailed report
+    report = {
+        "video": {
+            "id": video.id,
+            "filename": video.original_filename,
+            "duration": video.duration,
+            "fps": video.fps,
+            "resolution": f"{video.width}x{video.height}",
+            "total_frames": video.total_frames,
+            "uploaded_at": video.uploaded_at.isoformat() if video.uploaded_at else None,
+            "processed_at": video.processed_at.isoformat() if video.processed_at else None
+        },
+        "session": {
+            "id": session.id,
+            "workout_type": session.workout.name if session.workout else "unknown",
+            "duration_seconds": session.duration_seconds,
+            "total_reps": session.total_reps,
+            "correct_reps": session.correct_reps,
+            "incorrect_reps": session.incorrect_reps,
+            "form_accuracy": session.form_accuracy,
+            "status": session.status,
+            "created_at": session.created_at.isoformat() if session.created_at else None,
+            "completed_at": session.end_time.isoformat() if session.end_time else None
+        },
+        "analysis": session.analysis_data if session.analysis_data else {},
+        "reps": [
+            {
+                "rep_number": rep.rep_number,
+                "status": rep.status,
+                "start_time": rep.start_time,
+                "end_time": rep.end_time,
+                "duration": rep.duration,
+                "start_frame": rep.start_frame,
+                "end_frame": rep.end_frame,
+                "angles": rep.angles,
+                "feedback": rep.feedback
+            }
+            for rep in reps
+        ],
+        "summary": {
+            "success_rate": (session.correct_reps / session.total_reps * 100) if session.total_reps > 0 else 0,
+            "average_rep_duration": session.duration_seconds / session.total_reps if session.total_reps > 0 else 0,
+            "processing_time": (video.processed_at - video.uploaded_at).total_seconds() if video.processed_at and video.uploaded_at else None
+        }
+    }
+    
+    return report
 
 
 @router.delete("/{video_id}", status_code=status.HTTP_204_NO_CONTENT)
